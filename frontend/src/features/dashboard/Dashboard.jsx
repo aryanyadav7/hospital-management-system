@@ -9,8 +9,6 @@ import {
   UserRound,
   CalendarCheck,
   CheckCircle2,
-  XCircle,
-  AlertCircle,
   ClipboardList,
 } from 'lucide-react'
 

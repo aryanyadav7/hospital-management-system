@@ -1,5 +1,4 @@
-
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const API = 'http://127.0.0.1:8000/api/v1'
 const BACKEND_URL = 'http://127.0.0.1:8000'
@@ -65,7 +64,7 @@ function HospitalSettings() {
   const fileInputRef = useRef(null)
   const previewRef = useRef(null)
 
-  const request = async (url, options = {}) => {
+  const request = useCallback(async (url, options = {}) => {
     const token = localStorage.getItem('token')
 
     const response = await fetch(`${API}${url}`, {
@@ -90,7 +89,7 @@ function HospitalSettings() {
     }
 
     return data
-  }
+    }, [])
 
   const clearPreview = () => {
     if (previewRef.current) {
@@ -101,13 +100,9 @@ function HospitalSettings() {
     setPreview(null)
   }
 
-  const loadSettings = async () => {
-    try {
-      setLoading(true)
-      setError('')
-      setImageError('')
-
-      const data = await request('/hospital-settings')
+  const loadSettings = useCallback(async () => {
+  try {
+    const data = await request('/hospital-settings')
       const hospital = data.data.settings
 
       setSettings(hospital)
@@ -125,17 +120,25 @@ function HospitalSettings() {
     } finally {
       setLoading(false)
     }
-  }
+    }, [request])
 
   useEffect(() => {
-    loadSettings()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadSettings()
+      }
+    })
 
     return () => {
+      cancelled = true
+
       if (previewRef.current) {
         URL.revokeObjectURL(previewRef.current)
       }
     }
-  }, [])
+  }, [loadSettings])
 
   const handleLogoSelect = (file) => {
     if (!file) return

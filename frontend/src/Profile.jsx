@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const API = 'http://127.0.0.1:8000/api/v1'
 
@@ -30,14 +30,14 @@ function Profile() {
   const [error, setError] = useState('')
   const fileInputRef = useRef(null)
 
-  const token = () => localStorage.getItem('token')
+  // const token = () => localStorage.getItem('token')
 
-  const request = async (url, options = {}) => {
+  const request = useCallback(async (url, options = {}) => {
     const response = await fetch(`${API}${url}`, {
       ...options,
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${token()}`,
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
         ...options.headers,
       },
     })
@@ -53,30 +53,63 @@ function Profile() {
     }
 
     return data
-  }
+  }, [])
 
-  const loadProfile = async () => {
-    try {
-      setLoading(true)
-      setError('')
+  // const loadProfile = async () => {
+  //   try {
+  //     setLoading(true)
+  //     setError('')
 
-      const data = await request('/profile')
+  //     const data = await request('/profile')
 
-      setProfile(data.data.user)
-      setForm({
-        name: data.data.user.name || '',
-        email: data.data.user.email || '',
-      })
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  //     setProfile(data.data.user)
+  //     setForm({
+  //       name: data.data.user.name || '',
+  //       email: data.data.user.email || '',
+  //     })
+  //   } catch (err) {
+  //     setError(err.message)
+  //   } finally {
+  //     setLoading(false)
+  //   }
+  // }
+
+  // useEffect(() => {
+  //   loadProfile()
+  // }, [])
 
   useEffect(() => {
-    loadProfile()
-  }, [])
+    let cancelled = false
+
+    async function fetchProfile() {
+      try {
+        const data = await request('/profile')
+
+        if (cancelled) return
+
+        setProfile(data.data.user)
+
+        setForm({
+          name: data.data.user.name || '',
+          email: data.data.user.email || '',
+        })
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message)
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    fetchProfile()
+
+    return () => {
+      cancelled = true
+    }
+  }, [request])
 
   useEffect(() => {
     return () => {

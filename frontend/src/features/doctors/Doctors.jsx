@@ -150,11 +150,31 @@ function Doctors() {
   }, [])
 
   useEffect(() => {
-    fetchDoctors()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchDoctors()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [fetchDoctors])
 
   useEffect(() => {
-    fetchDepartments()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchDepartments()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [fetchDepartments])
 
   const resetForm = () => {

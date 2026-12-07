@@ -1,38 +1,35 @@
+import { useState } from 'react'
+import { AuthContext } from './auth-context'
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from 'react'
+function getStoredSession() {
+  const token = localStorage.getItem('token')
+  const storedUser = localStorage.getItem('user')
 
-const AuthContext = createContext(null)
+  if (!token || !storedUser) {
+    return { user: null, isLoggedIn: false }
+  }
+
+  try {
+    return {
+      user: JSON.parse(storedUser),
+      isLoggedIn: true,
+    }
+  } catch (error) {
+    console.error('Unable to restore user session:', error)
+
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    return { user: null, isLoggedIn: false }
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [authLoading, setAuthLoading] = useState(true)
+  const [initialSession] = useState(getStoredSession)
 
-  // Restore the existing login session after a page reload.
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    const storedUser = localStorage.getItem('user')
-
-    if (token && storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser)
-
-        setUser(parsedUser)
-        setIsLoggedIn(true)
-      } catch (error) {
-        console.error('Unable to restore user session:', error)
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-      }
-    }
-
-    setAuthLoading(false)
-  }, [])
+  const [user, setUser] = useState(initialSession.user)
+  const [isLoggedIn, setIsLoggedIn] = useState(initialSession.isLoggedIn)
+  const [authLoading] = useState(false)
 
   const login = (userData) => {
     setUser(userData)
@@ -63,12 +60,4 @@ export function AuthProvider({ children }) {
   )
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext)
-
-  if (context === null) {
-    throw new Error('useAuth must be used inside AuthProvider')
-  }
-
-  return context
-}
+export default AuthProvider

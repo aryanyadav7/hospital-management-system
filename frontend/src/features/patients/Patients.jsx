@@ -136,7 +136,17 @@ function Patients() {
   }, [page, search, gender, bloodGroup, status])
 
   useEffect(() => {
-    fetchPatients()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchPatients()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [fetchPatients])
 
   const clearFieldError = (name) => {

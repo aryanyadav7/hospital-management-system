@@ -21,15 +21,42 @@ import Dashboard from './features/dashboard/Dashboard'
 // Other pages
 import Profile from './Profile'
 
+function getStoredSession() {
+  const token = localStorage.getItem('token')
+  const storedUser = localStorage.getItem('user')
+
+  if (!token || !storedUser) {
+    return { user: null, isLoggedIn: false }
+  }
+
+  try {
+    return {
+      user: JSON.parse(storedUser),
+      isLoggedIn: true,
+    }
+  } catch (error) {
+    console.error('Unable to restore user session:', error)
+
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    return { user: null, isLoggedIn: false }
+  }
+}
+
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [initialSession] = useState(getStoredSession)
+
+  const [isLoggedIn, setIsLoggedIn] = useState(initialSession.isLoggedIn)
+  const [user, setUser] = useState(initialSession.user)
+
   const [showRegister, setShowRegister] = useState(false)
   const [currentPage, setCurrentPage] = useState('dashboard')
 
   const [dashboardData, setDashboardData] = useState(null)
-  const [dashboardLoading, setDashboardLoading] = useState(true)
-
-  const [user, setUser] = useState(null)
+  const [dashboardLoading, setDashboardLoading] = useState(
+    initialSession.isLoggedIn
+  )
 
   /*
   * Handle expired authentication sessions globally.
@@ -55,26 +82,26 @@ function App() {
   /*
    * Restore login session after page reload.
    */
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    const storedUser = localStorage.getItem('user')
+  // useEffect(() => {
+  //   const token = localStorage.getItem('token')
+  //   const storedUser = localStorage.getItem('user')
 
-    if (token && storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser)
+  //   if (token && storedUser) {
+  //     try {
+  //       const parsedUser = JSON.parse(storedUser)
 
-        setUser(parsedUser)
-        setIsLoggedIn(true)
-      } catch (error) {
-        console.error('Unable to restore user session:', error)
+  //       setUser(parsedUser)
+  //       setIsLoggedIn(true)
+  //     } catch (error) {
+  //       console.error('Unable to restore user session:', error)
 
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-      }
-    }
+  //       localStorage.removeItem('token')
+  //       localStorage.removeItem('user')
+  //     }
+  //   }
 
-    setDashboardLoading(false)
-  }, [])
+  //   setDashboardLoading(false)
+  // }, [])
 
   /*
    * Fetch dashboard data after login.
@@ -82,7 +109,6 @@ function App() {
    */
   useEffect(() => {
     if (!isLoggedIn) {
-      setDashboardLoading(false)
       return
     }
 

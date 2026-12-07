@@ -1,9 +1,7 @@
-
 import {
   Menu,
   LogOut,
   ChevronRight,
-  UserRound,
   ShieldCheck,
 } from 'lucide-react'
 

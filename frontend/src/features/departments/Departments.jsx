@@ -45,7 +45,7 @@ function Departments() {
 
   // Fetch departments from Laravel API.
   const fetchDepartments = useCallback(
-    async (page = 1, searchTerm = search) => {
+    async (page = 1, searchTerm = '') => {
       try {
         setLoading(true)
         setError('')
@@ -69,12 +69,22 @@ function Departments() {
         setLoading(false)
       }
     },
-    [search]
+    []
   )
 
   useEffect(() => {
-    fetchDepartments(1, '')
-  }, []) // Initial load only.
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchDepartments(1, '')
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [fetchDepartments]) // Initial load only.
 
   // Reset form and validation errors.
   const resetForm = () => {

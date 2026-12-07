@@ -268,11 +268,31 @@ export default function Appointments() {
   ])
 
   useEffect(() => {
-    loadReferenceData()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadReferenceData()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [loadReferenceData])
 
   useEffect(() => {
-    loadAppointments()
+    let cancelled = false
+
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadAppointments()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [loadAppointments])
 
   function changeFilter(setter, value) {
