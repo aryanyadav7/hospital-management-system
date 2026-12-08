@@ -9,12 +9,20 @@ use Illuminate\Http\Request;
 
 class DoctorController extends Controller
 {
+    
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
+            'status' => ['sometimes', 'boolean'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $query = Doctor::with('department');
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -25,18 +33,15 @@ class DoctorController extends Controller
             });
         }
 
-        if ($request->filled('department_id')) {
-            $query->where('department_id', $request->input('department_id'));
+        if (isset($validated['department_id'])) {
+            $query->where('department_id', $validated['department_id']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
 
-        $perPage = min(
-            max((int) $request->input('per_page', 5), 1),
-            100
-        );
+        $perPage = $validated['per_page'] ?? 5;
 
         $doctors = $query->latest()->paginate($perPage);
 
@@ -45,6 +50,7 @@ class DoctorController extends Controller
             'data' => $doctors,
         ]);
     }
+
 
     public function store(Request $request): JsonResponse
     {

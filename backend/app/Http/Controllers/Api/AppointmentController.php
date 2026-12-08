@@ -21,16 +21,36 @@ class AppointmentController extends Controller
         'no_show',
     ];
 
+    
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'doctor_id' => ['sometimes', 'integer', 'exists:doctors,id'],
+            'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
+            'patient_id' => ['sometimes', 'integer', 'exists:patients,id'],
+            'status' => [
+                'sometimes',
+                Rule::in(self::STATUSES),
+            ],
+            'date' => ['sometimes', 'date_format:Y-m-d'],
+            'from_date' => ['sometimes', 'date_format:Y-m-d'],
+            'to_date' => [
+                'sometimes',
+                'date_format:Y-m-d',
+                'after_or_equal:from_date',
+            ],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $query = Appointment::with([
             'patient',
             'doctor',
             'department',
         ]);
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('appointment_number', 'like', "%{$search}%")
@@ -46,39 +66,36 @@ class AppointmentController extends Controller
         }
 
         foreach (['doctor_id', 'department_id', 'patient_id'] as $filter) {
-            if ($request->filled($filter)) {
-                $query->where($filter, $request->input($filter));
+            if (isset($validated[$filter])) {
+                $query->where($filter, $validated[$filter]);
             }
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
 
-        if ($request->filled('date')) {
-            $query->whereDate('appointment_date', $request->input('date'));
+        if (isset($validated['date'])) {
+            $query->whereDate('appointment_date', $validated['date']);
         }
 
-        if ($request->filled('from_date')) {
+        if (isset($validated['from_date'])) {
             $query->whereDate(
                 'appointment_date',
                 '>=',
-                $request->input('from_date')
+                $validated['from_date']
             );
         }
 
-        if ($request->filled('to_date')) {
+        if (isset($validated['to_date'])) {
             $query->whereDate(
                 'appointment_date',
                 '<=',
-                $request->input('to_date')
+                $validated['to_date']
             );
         }
 
-        $perPage = min(
-            max((int) $request->input('per_page', 5), 1),
-            100
-        );
+        $perPage = $validated['per_page'] ?? 5;
 
         $appointments = $query
             ->orderByDesc('appointment_date')
@@ -91,12 +108,15 @@ class AppointmentController extends Controller
         ]);
     }
 
+
+    
     public function today(Request $request): JsonResponse
     {
-        $perPage = min(
-            max((int) $request->input('per_page', 10), 1),
-            100
-        );
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $perPage = $validated['per_page'] ?? 10;
 
         $appointments = Appointment::with([
             'patient',
@@ -112,6 +132,7 @@ class AppointmentController extends Controller
             'data' => $appointments,
         ]);
     }
+
 
     public function store(Request $request): JsonResponse
     {

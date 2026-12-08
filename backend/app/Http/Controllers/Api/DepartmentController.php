@@ -12,20 +12,26 @@ class DepartmentController extends Controller
     /**
      * Display a listing of departments.
      */
+    
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $query = Department::query();
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
-        $perPage = min((int) $request->input('per_page', 5), 100);
+        $perPage = $validated['per_page'] ?? 5;
 
         $departments = $query->latest()->paginate($perPage);
 
@@ -34,6 +40,7 @@ class DepartmentController extends Controller
             'data' => $departments,
         ]);
     }
+
 
     /**
      * Store a newly created department.

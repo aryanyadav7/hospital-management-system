@@ -275,7 +275,7 @@ export default function Appointments() {
         loadReferenceData()
       }
     })
-
+    
     return () => {
       cancelled = true
     }

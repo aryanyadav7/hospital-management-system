@@ -10,12 +10,25 @@ use Illuminate\Validation\Rule;
 
 class PatientController extends Controller
 {
+    
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gender' => ['sometimes', 'in:male,female,other'],
+            'blood_group' => [
+                'sometimes',
+                'nullable',
+                'in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            ],
+            'status' => ['sometimes', 'boolean'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $query = Patient::query();
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('patient_id', 'like', "%{$search}%")
@@ -25,22 +38,19 @@ class PatientController extends Controller
             });
         }
 
-        if ($request->filled('gender')) {
-            $query->where('gender', $request->input('gender'));
+        if (isset($validated['gender'])) {
+            $query->where('gender', $validated['gender']);
         }
 
-        if ($request->filled('blood_group')) {
-            $query->where('blood_group', $request->input('blood_group'));
+        if (isset($validated['blood_group'])) {
+            $query->where('blood_group', $validated['blood_group']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
 
-        $perPage = min(
-            max((int) $request->input('per_page', 5), 1),
-            100
-        );
+        $perPage = $validated['per_page'] ?? 5;
 
         $patients = $query->latest()->paginate($perPage);
 
@@ -49,6 +59,7 @@ class PatientController extends Controller
             'data' => $patients,
         ]);
     }
+
 
     public function store(Request $request): JsonResponse
     {
