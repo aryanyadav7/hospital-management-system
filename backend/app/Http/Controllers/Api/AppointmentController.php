@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Support\Carbon;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
@@ -76,23 +77,20 @@ class AppointmentController extends Controller
         }
 
         if (isset($validated['date'])) {
-            $query->whereDate('appointment_date', $validated['date']);
+            $date = Carbon::parse($validated['date']);
+
+            $query->where('appointment_date', '>=', $date->toDateString())
+                ->where('appointment_date', '<', $date->addDay()->toDateString());
         }
 
         if (isset($validated['from_date'])) {
-            $query->whereDate(
-                'appointment_date',
-                '>=',
-                $validated['from_date']
-            );
+            $query->where('appointment_date', '>=', $validated['from_date']);
         }
 
         if (isset($validated['to_date'])) {
-            $query->whereDate(
-                'appointment_date',
-                '<=',
-                $validated['to_date']
-            );
+            $toDate = Carbon::parse($validated['to_date'])->addDay()->toDateString();
+
+            $query->where('appointment_date', '<', $toDate);
         }
 
         $perPage = $validated['per_page'] ?? 5;
@@ -123,7 +121,8 @@ class AppointmentController extends Controller
             'doctor',
             'department',
         ])
-            ->whereDate('appointment_date', today())
+            ->where('appointment_date', '>=', today()->toDateString())
+            ->where('appointment_date', '<', today()->addDay()->toDateString())
             ->orderBy('appointment_time')
             ->paginate($perPage);
 
@@ -320,7 +319,8 @@ class AppointmentController extends Controller
         ?int $ignoreAppointmentId = null
     ): void {
         $query = Appointment::where('doctor_id', $doctorId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', '>=', Carbon::parse($date)->toDateString())
+            ->where('appointment_date', '<', Carbon::parse($date)->addDay()->toDateString())
             ->where('appointment_time', $time)
             ->whereIn('status', ['scheduled', 'confirmed']);
 

@@ -137,6 +137,7 @@ export default function Appointments() {
   })
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [doctorFilter, setDoctorFilter] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -217,14 +218,21 @@ export default function Appointments() {
         per_page: '5',
       })
 
-      if (search.trim()) params.set('search', search.trim())
+      if (debouncedSearch.trim()) {
+        params.set('search', debouncedSearch.trim())
+      }
       if (doctorFilter) params.set('doctor_id', doctorFilter)
       if (departmentFilter) params.set('department_id', departmentFilter)
       if (statusFilter) params.set('status', statusFilter)
       if (dateFilter) params.set('date', dateFilter)
 
+      const todayParams = new URLSearchParams({
+        page: String(page),
+        per_page: '5',
+      })
+
       const endpoint = todayOnly
-        ? `/appointments/today?page=${page}`
+        ? `/appointments/today?${todayParams.toString()}`
         : `/appointments?${params.toString()}`
 
       const response = await api.get(endpoint)
@@ -259,7 +267,7 @@ export default function Appointments() {
     }
   }, [
     page,
-    search,
+    debouncedSearch,
     doctorFilter,
     departmentFilter,
     statusFilter,
@@ -280,6 +288,15 @@ export default function Appointments() {
       cancelled = true
     }
   }, [loadReferenceData])
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 400)
+
+    return () => clearTimeout(timeoutId)
+  }, [search])
 
   useEffect(() => {
     let cancelled = false
@@ -550,6 +567,7 @@ export default function Appointments() {
 
   function clearFilters() {
     setSearch('')
+    setDebouncedSearch('')
     setDoctorFilter('')
     setDepartmentFilter('')
     setStatusFilter('')
@@ -906,7 +924,7 @@ export default function Appointments() {
           <div className="xl:col-span-2">
             <SearchBar
               value={search}
-              onChange={(value) => changeFilter(setSearch, value)}
+              onChange={(value) => setSearch(getInputValue(value))}
               placeholder="Search appointment, patient, doctor..."
             />
           </div>

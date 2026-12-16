@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import api, { setUnauthorizedHandler } from './services/api'
 
@@ -7,19 +7,19 @@ import api, { setUnauthorizedHandler } from './services/api'
 import MainLayout from './components/layout/MainLayout'
 
 // Authentication
-import Login from './features/auth/Login'
-import Register from './features/auth/Register'
+const Login = lazy(() => import('./features/auth/Login'))
+const Register = lazy(() => import('./features/auth/Register'))
 
 // Features
-import Departments from './features/departments/Departments'
-import Doctors from './features/doctors/Doctors'
-import Patients from './features/patients/Patients'
-import Appointments from './features/appointments/Appointments'
-import HospitalSettings from './features/settings/HospitalSettings'
-import Dashboard from './features/dashboard/Dashboard'
+const Departments = lazy(() => import('./features/departments/Departments'))
+const Doctors = lazy(() => import('./features/doctors/Doctors'))
+const Patients = lazy(() => import('./features/patients/Patients'))
+const Appointments = lazy(() => import('./features/appointments/Appointments'))
+const HospitalSettings = lazy(() => import('./features/settings/HospitalSettings'))
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard'))
 
 // Other pages
-import Profile from './Profile'
+const Profile = lazy(() => import('./Profile'))
 
 function getStoredSession() {
   const token = localStorage.getItem('token')
@@ -42,6 +42,20 @@ function getStoredSession() {
 
     return { user: null, isLoggedIn: false }
   }
+}
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[200px] items-center justify-center">
+      <div className="text-center">
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+
+        <p className="mt-3 text-sm text-gray-500">
+          Loading page...
+        </p>
+      </div>
+    </div>
+  )
 }
 
 function App() {
@@ -232,18 +246,22 @@ function App() {
   if (!isLoggedIn) {
     if (showRegister) {
       return (
-        <Register
-          onRegister={handleRegister}
-          onLogin={() => setShowRegister(false)}
-        />
+        <Suspense fallback={<PageLoader />}>
+          <Register
+            onRegister={handleRegister}
+            onLogin={() => setShowRegister(false)}
+          />
+        </Suspense>
       )
     }
 
     return (
-      <Login
-        onLogin={handleLogin}
-        onRegister={() => setShowRegister(true)}
-      />
+      <Suspense fallback={<PageLoader />}>
+        <Login
+          onLogin={handleLogin}
+          onRegister={() => setShowRegister(true)}
+        />
+      </Suspense>
     )
   }
 
@@ -258,35 +276,36 @@ function App() {
       pageTitle={pageTitles[currentPage]}
       onLogout={handleLogout}
     >
-      {/* Dashboard */}
-      {currentPage === 'dashboard' && (
-        <Dashboard
-          user={user}
-          dashboardData={dashboardData}
-          dashboardLoading={dashboardLoading}
-        />
-      )}
+      <Suspense fallback={<PageLoader />}>
+        {/* Dashboard */}
+        {currentPage === 'dashboard' && (
+          <Dashboard
+            user={user}
+            dashboardData={dashboardData}
+            dashboardLoading={dashboardLoading}
+          />
+        )}
 
-      {/* Departments */}
-      {currentPage === 'departments' && <Departments />}
+        {/* Departments */}
+        {currentPage === 'departments' && <Departments />}
 
-      {/* Doctors */}
-      {currentPage === 'doctors' && <Doctors />}
+        {/* Doctors */}
+        {currentPage === 'doctors' && <Doctors />}
 
-      {/* Patients */}
-      {currentPage === 'patients' && <Patients />}
+        {/* Patients */}
+        {currentPage === 'patients' && <Patients />}
 
-      {/* Appointments */}
-      {currentPage === 'appointments' && <Appointments />}
+        {/* Appointments */}
+        {currentPage === 'appointments' && <Appointments />}
 
-      {/* Hospital Settings */}
-      {currentPage === 'hospital-settings' && user?.role === 'admin' && (
-        <HospitalSettings />
-      )}
+        {/* Hospital Settings */}
+        {currentPage === 'hospital-settings' && user?.role === 'admin' && (
+          <HospitalSettings />
+        )}
 
-      {/* Profile */}
-      {currentPage === 'profile' && <Profile />}
-
+        {/* Profile */}
+        {currentPage === 'profile' && <Profile />}
+      </Suspense>
     </MainLayout>
   )
 }

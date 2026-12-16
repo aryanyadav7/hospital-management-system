@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+// use Illuminate\Support\Facades\DB;
 
 class AppointmentTest extends TestCase
 {
@@ -634,6 +635,23 @@ class AppointmentTest extends TestCase
             ]
         );
 
+        // dump([
+        //     'raw_database_dates' => DB::table('appointments')
+        //         ->select('id', 'appointment_date', 'reason', 'status')
+        //         ->get()
+        //         ->toArray(),
+
+        //     'direct_date_query' => DB::table('appointments')
+        //         ->where('appointment_date', today()->addDays(2)->toDateString())
+        //         ->get()
+        //         ->toArray(),
+
+        //     'eloquent_date_query' => Appointment::where(
+        //         'appointment_date',
+        //         today()->addDays(2)->toDateString()
+        //     )->count(),
+        // ]);
+
         $response = $this->getJson(
             '/api/v1/appointments?' . http_build_query([
                 'search' => 'Follow-up',
@@ -671,6 +689,25 @@ class AppointmentTest extends TestCase
                 'appointment_date' => today()->toDateString(),
             ]
         );
+
+        // dump([
+        //     'today_string' => today()->toDateString(),
+
+        //     'raw_database_dates' => DB::table('appointments')
+        //         ->select('id', 'appointment_date', 'reason')
+        //         ->get()
+        //         ->toArray(),
+
+        //     'direct_today_query' => DB::table('appointments')
+        //         ->where('appointment_date', today()->toDateString())
+        //         ->get()
+        //         ->toArray(),
+
+        //     'eloquent_today_query' => Appointment::where(
+        //         'appointment_date',
+        //         today()->toDateString()
+        //     )->count(),
+        // ]);
 
         $response = $this->getJson('/api/v1/appointments/today');
 
