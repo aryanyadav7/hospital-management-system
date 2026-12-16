@@ -74,6 +74,7 @@ function Doctors() {
   const [fieldErrors, setFieldErrors] = useState({})
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
 
@@ -93,8 +94,8 @@ function Doctors() {
         page: String(page),
       })
 
-      if (search.trim()) {
-        params.set('search', search.trim())
+      if (debouncedSearch.trim()) {
+        params.set('search', debouncedSearch.trim())
       }
 
       if (departmentFilter) {
@@ -126,7 +127,7 @@ function Doctors() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, departmentFilter, statusFilter])
+  }, [page, debouncedSearch, departmentFilter, statusFilter])
 
   const fetchDepartments = useCallback(async () => {
     try {
@@ -148,6 +149,15 @@ function Doctors() {
       setDepartmentsLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 400)
+
+    return () => clearTimeout(timeoutId)
+  }, [search])
 
   useEffect(() => {
     let cancelled = false
@@ -352,6 +362,7 @@ function Doctors() {
 
   const clearFilters = () => {
     setSearch('')
+    setDebouncedSearch('')
     setDepartmentFilter('')
     setStatusFilter('')
     setPage(1)

@@ -75,6 +75,7 @@ function Patients() {
   const [fieldErrors, setFieldErrors] = useState({})
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [gender, setGender] = useState('')
   const [bloodGroup, setBloodGroup] = useState('')
   const [status, setStatus] = useState('')
@@ -96,8 +97,8 @@ function Patients() {
         page: String(page),
       })
 
-      if (search.trim()) {
-        params.set('search', search.trim())
+      if (debouncedSearch.trim()) {
+        params.set('search', debouncedSearch.trim())
       }
 
       if (gender) {
@@ -133,7 +134,16 @@ function Patients() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, gender, bloodGroup, status])
+  }, [page, debouncedSearch, gender, bloodGroup, status])
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 400)
+
+    return () => clearTimeout(timeoutId)
+  }, [search])
 
   useEffect(() => {
     let cancelled = false
@@ -344,6 +354,7 @@ function Patients() {
 
   const clearFilters = () => {
     setSearch('')
+    setDebouncedSearch('')
     setGender('')
     setBloodGroup('')
     setStatus('')

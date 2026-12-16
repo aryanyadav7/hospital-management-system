@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\PatientController;
 use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\HospitalSettingController;
-use App\Http\Controllers\Api\TestController;
+// use App\Http\Controllers\Api\TestController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +21,7 @@ Route::prefix('v1')->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::get('/test', [TestController::class, 'test']);
+    // Route::get('/test', [TestController::class, 'test']);
 
     /*
     |--------------------------------------------------------------------------
