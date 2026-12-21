@@ -1,7 +1,6 @@
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-
-const API = 'http://127.0.0.1:8000/api/v1'
+import { useEffect, useRef, useState } from 'react'
+import api from './services/api'
 
 function Profile() {
   const [profile, setProfile] = useState({
@@ -32,28 +31,28 @@ function Profile() {
 
   // const token = () => localStorage.getItem('token')
 
-  const request = useCallback(async (url, options = {}) => {
-    const response = await fetch(`${API}${url}`, {
-      ...options,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-        ...options.headers,
-      },
-    })
+  // const request = useCallback(async (url, options = {}) => {
+  //   const response = await fetch(`${API}${url}`, {
+  //     ...options,
+  //     headers: {
+  //       Accept: 'application/json',
+  //       Authorization: `Bearer ${localStorage.getItem('token')}`,
+  //       ...options.headers,
+  //     },
+  //   })
 
-    const data = await response.json()
+  //   const data = await response.json()
 
-    if (!response.ok) {
-      const validationErrors = data.errors
-        ? Object.values(data.errors).flat().join(' ')
-        : ''
+  //   if (!response.ok) {
+  //     const validationErrors = data.errors
+  //       ? Object.values(data.errors).flat().join(' ')
+  //       : ''
 
-      throw new Error(validationErrors || data.message || 'Request failed.')
-    }
+  //     throw new Error(validationErrors || data.message || 'Request failed.')
+  //   }
 
-    return data
-  }, [])
+  //   return data
+  // }, [])
 
   // const loadProfile = async () => {
   //   try {
@@ -83,7 +82,7 @@ function Profile() {
 
     async function fetchProfile() {
       try {
-        const data = await request('/profile')
+        const data = await api.get('/profile')
 
         if (cancelled) return
 
@@ -109,7 +108,7 @@ function Profile() {
     return () => {
       cancelled = true
     }
-  }, [request])
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -124,11 +123,7 @@ function Profile() {
     setSaving(true)
 
     try {
-      const data = await request('/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
+      const data = await api.put('/profile', form)
 
       const updatedUser = data.data.user || data.data
       setProfile((previous) => ({ ...previous, ...updatedUser }))
@@ -155,11 +150,7 @@ function Profile() {
     setSaving(true)
 
     try {
-      const data = await request('/profile/password', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(passwordForm),
-      })
+      const data = await api.put('/profile/password', passwordForm)
 
       setPasswordForm({
         current_password: '',
@@ -221,10 +212,7 @@ function Profile() {
       const body = new FormData()
       body.append('photo', selectedPhoto)
 
-      const data = await request('/profile/photo', {
-        method: 'POST',
-        body,
-      })
+      const data = await api.post('/profile/photo', body)
 
       const photoData = data.data
       setProfile((previous) => ({
@@ -252,7 +240,7 @@ function Profile() {
     setMessage('')
 
     try {
-      const data = await request('/profile/photo', { method: 'DELETE' })
+      const data = await api.delete('/profile/photo')
 
       setProfile((previous) => ({
         ...previous,

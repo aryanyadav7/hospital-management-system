@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import api from '../../services/api'
 
 function Register({ onRegister, onLogin }) {
   const [name, setName] = useState('')
@@ -10,61 +11,38 @@ function Register({ onRegister, onLogin }) {
   const [success, setSuccess] = useState('')
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+  e.preventDefault()
 
-    setError('')
-    setSuccess('')
-    setLoading(true)
+  setError('')
+  setSuccess('')
+  setLoading(true)
 
-    
+  try {
+    const data = await api.post('/auth/register', {
+      name,
+      email,
+      password,
+    })
 
-    try {
-      const response = await fetch(
-        'http://127.0.0.1:8000/api/v1/auth/register',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            password,
-          }),
-        }
-      )
-
-      const data = await response.json()
-
-      console.log('Register response:', data)
-
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || 'Registration failed.'
-        )
-      }
-
-      localStorage.setItem('token', data.data.token)
-      localStorage.setItem(
-        'user',
-        JSON.stringify(data.data.user)
-      )
-
-      setSuccess('Registration successful.')
-
-      if (onRegister) {
-        onRegister()
-      }
-    } catch (error) {
-      console.error('Registration error:', error)
-      setError(
-        error.message || 'Unable to register.'
-      )
-    } finally {
-      setLoading(false)
+    if (!data.success) {
+      throw new Error(data.message || 'Registration failed.')
     }
+
+    localStorage.setItem('token', data.data.token)
+    localStorage.setItem('user', JSON.stringify(data.data.user))
+
+    setSuccess('Registration successful.')
+
+    if (onRegister) {
+      onRegister()
+    }
+  } catch (error) {
+    console.error('Registration error:', error)
+    setError(error.message || 'Unable to register.')
+  } finally {
+    setLoading(false)
   }
+}
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import api from '../../services/api'
 
 function Login({ onLogin, onRegister }) {
   const [email, setEmail] = useState('')
@@ -6,31 +7,18 @@ function Login({ onLogin, onRegister }) {
 
   const handleSubmit = async (e) => {
   e.preventDefault()
-  
 
   try {
-    const response = await fetch(
-      'http://127.0.0.1:8000/api/v1/auth/login',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          email,
-          password,
-        }),
-      }
-    )
-
-    const data = await response.json()
+    const data = await api.post('/auth/login', {
+      email,
+      password,
+    })
 
     if (data.success) {
-    localStorage.setItem('token', data.data.token)
-    localStorage.setItem('user', JSON.stringify(data.data.user))
+      localStorage.setItem('token', data.data.token)
+      localStorage.setItem('user', JSON.stringify(data.data.user))
 
-    onLogin()
+      onLogin()
     }
   } catch (error) {
     console.error('Login error:', error)

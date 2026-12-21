@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-
-const API = 'http://127.0.0.1:8000/api/v1'
-const BACKEND_URL = 'http://127.0.0.1:8000'
+import api, { BACKEND_URL } from '../../services/api'
 
 function getLogoUrl(path) {
   if (!path) return null
@@ -64,32 +62,32 @@ function HospitalSettings() {
   const fileInputRef = useRef(null)
   const previewRef = useRef(null)
 
-  const request = useCallback(async (url, options = {}) => {
-    const token = localStorage.getItem('token')
+  // const request = useCallback(async (url, options = {}) => {
+  //   const token = localStorage.getItem('token')
 
-    const response = await fetch(`${API}${url}`, {
-      ...options,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
-      },
-    })
+  //   const response = await fetch(`${API}${url}`, {
+  //     ...options,
+  //     headers: {
+  //       Accept: 'application/json',
+  //       Authorization: `Bearer ${token}`,
+  //       ...options.headers,
+  //     },
+  //   })
 
-    const data = await response.json().catch(() => ({}))
+  //   const data = await response.json().catch(() => ({}))
 
-    if (!response.ok) {
-      const validationErrors = data.errors
-        ? Object.values(data.errors).flat().join(' ')
-        : ''
+  //   if (!response.ok) {
+  //     const validationErrors = data.errors
+  //       ? Object.values(data.errors).flat().join(' ')
+  //       : ''
 
-      throw new Error(
-        validationErrors || data.message || `Request failed (${response.status}).`,
-      )
-    }
+  //     throw new Error(
+  //       validationErrors || data.message || `Request failed (${response.status}).`,
+  //     )
+  //   }
 
-    return data
-    }, [])
+  //   return data
+  //   }, [])
 
   const clearPreview = () => {
     if (previewRef.current) {
@@ -102,7 +100,7 @@ function HospitalSettings() {
 
   const loadSettings = useCallback(async () => {
   try {
-    const data = await request('/hospital-settings')
+    const data = await api.get('/hospital-settings')
       const hospital = data.data.settings
 
       setSettings(hospital)
@@ -120,7 +118,7 @@ function HospitalSettings() {
     } finally {
       setLoading(false)
     }
-    }, [request])
+    }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -173,11 +171,7 @@ function HospitalSettings() {
     setMessage('')
 
     try {
-      const data = await request('/hospital-settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
+      const data = await api.put('/hospital-settings', form)
 
       const hospital = data.data.settings
 
@@ -216,10 +210,7 @@ function HospitalSettings() {
       const body = new FormData()
       body.append('logo', selectedLogo)
 
-      const data = await request('/hospital-settings/logo', {
-        method: 'POST',
-        body,
-      })
+      const data = await api.post('/hospital-settings/logo', body)
 
       const path = data.data.logo_path
 
@@ -264,9 +255,7 @@ function HospitalSettings() {
     setImageError('')
 
     try {
-      const data = await request('/hospital-settings/logo', {
-        method: 'DELETE',
-      })
+      const data = await api.delete('/hospital-settings/logo')
 
       setSettings((previous) => ({
         ...previous,
